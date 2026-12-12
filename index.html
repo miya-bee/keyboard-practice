@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>キーボード練習</title>
+<meta name="claude:search" content="パソコンのキーボードでローマ字入力をブラインド・タッチで覚えるための練習アプリ。テンキーの準備運動から、右手の行・左手の行ごとの50音、ん・促音・拗音・記号、毎日の3分間復習文字列まで順番に打っていく。子音キーをひらがな、母音キーをカタカナで示すキー図で、次に押すキーと指を案内する。ミスしたキーは入らず、速度とミスの記録を残す。タイピング練習ソフト。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#131417);--ink:light-dark(#16181d,#eceef2);--mute:light-dark(#6a6f79,#9aa0aa);
+--acc:#1d5fbf;--accink:#ffffff;--ok:light-dark(#0b7a6c,#4fd1bd);--bad:light-dark(#c4271a,#ff7a6b);
+--line:light-dark(#e6e7ea,#2a2c31);--soft:light-dark(#f4f5f7,#1c1d21);
+--kb:light-dark(#dfe2e7,#202125);--kink:light-dark(#111,#fff);
+--f0:light-dark(#f6e3ef,#4a3343);--f1:light-dark(#e2ebf8,#2f3b52);--f2:light-dark(#e1f2e8,#2d4638);--f3:light-dark(#fbf0d9,#4c4229);--f4:light-dark(#ececec,#3a3b40)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Zen Kaku Gothic New","Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif;overflow:hidden}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr)}
+header{background:var(--acc);color:var(--accink);display:flex;align-items:center;gap:8px;padding:8px 16px}
+header h1{font-size:20px;line-height:1.05;margin:0;font-weight:700;flex:1}
+header button{background:rgba(255,255,255,.16);border:0;color:inherit;border-radius:8px;min-height:40px;padding:0 12px;font-size:15px}
+header button[aria-pressed=true]{background:#fff;color:var(--acc)}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr);min-height:0}
+aside{display:none;overflow:auto;border-right:1px solid var(--line);background:var(--soft);padding:12px 12px 40px}
+aside.open{display:block;position:fixed;inset:56px 0 0 0;z-index:20}
+@media(min-width:900px){.wrap{grid-template-columns:300px minmax(0,1fr)}aside{display:block}aside.open{position:static}#listBtn{display:none}}
+aside h2{font-size:14px;color:var(--mute);margin:16px 4px 6px;font-weight:500}
+aside h2:first-child{margin-top:4px}
+.li{display:flex;width:100%;text-align:left;align-items:center;gap:8px;border:0;background:none;border-radius:8px;padding:9px 10px;min-height:44px;font-size:15px}
+.li:hover{background:var(--line)}
+.li.cur{background:var(--ink);color:var(--bg)}
+.li span{flex:1}
+.li small{font-size:13px;color:var(--ok);white-space:nowrap}
+.li.cur small{color:inherit}
+.li small.cont{color:var(--mute)}
+.li.cur small.cont{color:inherit}
+.statb{border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px;min-height:32px}
+.lns{display:grid;gap:2px;max-height:55vh;overflow:auto}
+.lns .li{font-size:16px}
+.lns .li em{font-style:normal;color:var(--mute);min-width:2.2em}
+.lns .li.past span{color:var(--mute)}
+main{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0}
+.stage{overflow:auto;padding:16px max(16px,4vw) 12px;display:flex;flex-direction:column;gap:12px}
+.lh p{margin:0;color:var(--mute);font-size:13px}
+.lh h2{margin:2px 0 4px;font-size:clamp(20px,3vw,28px);line-height:1.2}
+#lStage{color:var(--mute);font-weight:500;font-size:.75em;margin-right:.5em}
+.note{margin:0;font-size:15px;max-width:66ch}
+@media(max-height:760px){.stage{gap:8px;padding-top:10px}.lh .note{display:none}.lh h2{font-size:20px}.ln.done,.ln.far{display:none}.text{padding:10px 14px}}
+.text{background:var(--soft);border-radius:14px;padding:22px 16px 14px;display:grid;gap:6px}
+.ln{font-size:18px;color:var(--mute);letter-spacing:.04em;word-break:keep-all;overflow-wrap:anywhere}
+.ln.done{opacity:.45}
+.ln.now{font-size:clamp(26px,4.4vw,38px);color:var(--ink);line-height:1.5}
+.u{display:inline-block;margin-right:.6em;white-space:nowrap}
+.gap{display:inline-block;width:.8em}
+.c{position:relative}
+.c.t{color:var(--ok)}
+.c.n{border-bottom:3px solid var(--acc)}
+.c[data-p]::after{content:attr(data-p);position:absolute;left:0;top:-1.05em;font-size:.42em;color:var(--ok);letter-spacing:.08em;font-weight:500}
+.now .c:not(.t):not(.n){opacity:.55}
+.shake{animation:sh .25s}
+@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.hint{min-height:28px;font-size:16px;margin:0}
+.hint b{color:var(--acc);font-size:1.15em}
+.hint .k1{color:var(--acc);font-weight:700}
+.hint em{font-style:normal;color:var(--mute);font-size:14px}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ok);width:0;transition:width .2s}
+.stats{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--mute)}
+.stats b{color:var(--ink);font-size:17px}
+/* キー図（碁盤の目） */
+.kbw{background:var(--kb);padding:10px 10px 12px;user-select:none;-webkit-user-select:none}
+.kbd{max-width:760px;margin:0 auto;display:grid;grid-template-columns:repeat(13,minmax(0,1fr));grid-auto-rows:clamp(30px,5.6vh,48px);gap:4px}
+.kk{border-radius:6px;display:grid;place-items:center;font-size:clamp(14px,2vw,20px);font-weight:500;color:var(--kink);position:relative;box-shadow:0 1px 0 rgba(0,0,0,.18)}
+.kk[data-f="0"]{background:var(--f0)}.kk[data-f="1"]{background:var(--f1)}.kk[data-f="2"]{background:var(--f2)}.kk[data-f="3"]{background:var(--f3)}.kk[data-f="4"]{background:var(--f4)}
+.kk.num{opacity:.55}
+.kk.home::after{content:"";position:absolute;bottom:5px;left:50%;width:30%;height:3px;border-radius:2px;background:currentColor;opacity:.55;transform:translateX(-50%)}
+.kk.on{background:var(--acc);color:#fff;opacity:1}
+.kk.nx{box-shadow:inset 0 0 0 3px var(--acc);opacity:1}
+.kk.ng{background:var(--bad)!important;color:#fff}
+.kk.hit{filter:brightness(.82)}
+.kk i{position:absolute;top:-7px;left:-5px;background:var(--acc);color:#fff;font-style:normal;font-size:12px;line-height:1;border-radius:9px;padding:3px 5px;font-weight:700;border:2px solid var(--kb)}
+.kk.nx i{background:var(--bg);color:var(--acc)}
+.npd{max-width:220px;margin:0 auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:clamp(34px,6.5vh,52px);gap:5px}
+.npd .z{grid-column:span 2}
+.legend{max-width:760px;margin:8px auto 0;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--mute);justify-content:center}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-2px;background:var(--c)}
+.hidelab .kk b{visibility:hidden}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;place-items:center;z-index:30;padding:16px}
+.sheet.open{display:grid}
+.card{background:var(--bg);border-radius:16px;padding:20px;width:min(520px,100%);max-height:90%;overflow:auto;display:grid;gap:12px}
+.card h3{margin:0;font-size:24px;line-height:1.1}
+.big{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.big div{background:var(--soft);border-radius:10px;padding:10px}
+.big b{display:block;font-size:28px;line-height:1.1}
+.big span{font-size:13px;color:var(--mute)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:0;border-radius:10px;min-height:44px;padding:0 16px;background:var(--soft);font-size:16px}
+.btn.pri{background:var(--acc);color:#fff}
+.opt{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;border-bottom:1px solid var(--line)}
+.opt select{font-size:16px;min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:0 8px}
+.miss{display:grid;gap:4px}
+.miss div{display:grid;grid-template-columns:2.4em minmax(0,1fr) 2.5em;align-items:center;gap:8px;font-size:15px}
+.miss i{display:block;height:10px;background:var(--bad);border-radius:3px}
+.card textarea{width:100%;min-height:120px;font-size:16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:8px}
+.card input{font-size:16px;width:6em;min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:0 8px}
+.small{font-size:13px;color:var(--mute);margin:0}
+.help h4{margin:4px 0 -6px;font-size:16px}
+.help ul{margin:0;padding-left:1.2em;display:grid;gap:4px;font-size:15px;line-height:1.5}
+@media(max-width:420px){header{gap:6px}header button{padding:0 9px}header h1{font-size:18px}}
+@media(prefers-reduced-motion:reduce){.shake{animation:none}.bar i{transition:none}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <button id="listBtn" aria-label="練習の一覧">一覧</button>
+  <h1>キーボード練習</h1>
+  <button id="helpBtn">使い方</button>
+  <button id="recBtn">記録</button>
+  <button id="setBtn">設定</button>
+</header>
+<div class="wrap">
+  <aside id="list" aria-label="練習の一覧"></aside>
+  <main>
+    <div class="stage" id="stage">
+      <div class="lh"><h2><span id="lStage"></span><span id="lName"></span></h2><p class="note" id="lNote"></p></div>
+      <div class="text" id="text" aria-live="polite"></div>
+      <p class="hint" id="hint"></p>
+      <div class="bar"><i id="barI"></i></div>
+      <div class="stats"><button class="statb" id="lineBtn" aria-label="この練習の目次（行を選ぶ）">行 <b id="sLine">1/1</b> ▾</button><span>ミス <b id="sMiss">0</b></span><span>時間 <b id="sTime">0:00</b></span><span>速さ <b id="sCpm">–</b> <span id="sUnit">字/分</span></span></div>
+    </div>
+    <div class="kbw" id="kbw" aria-hidden="true">
+      <div class="kbd" id="kbd"></div>
+      <div class="npd" id="npd"></div>
+      <div class="legend"><span style="--c:var(--f0)">小指</span><span style="--c:var(--f1)">薬指</span><span style="--c:var(--f2)">中指</span><span style="--c:var(--f3)">人差し指</span><span style="--c:var(--f4)">親指</span><span>— はホームの印（ポッチ）</span></div>
+    </div>
+  </main>
+</div>
+</div>
+
+<div class="sheet" id="doneS" role="dialog" aria-modal="true" aria-labelledby="dTitle">
+  <div class="card">
+    <h3 id="dTitle">練習が終わりました</h3>
+    <div class="big" id="dBig"></div>
+    <p id="dMsg" class="small"></p>
+    <div class="row"><button class="btn pri" id="dNext">次の練習へ</button><button class="btn" id="dAgain">もう一度</button><button class="btn" id="dClose">閉じる</button></div>
+  </div>
+</div>
+
+<div class="sheet" id="setS" role="dialog" aria-modal="true" aria-labelledby="sTitle">
+  <div class="card">
+    <h3 id="sTitle">設定</h3>
+    <label class="opt">次の文字の説明<select id="oHint"><option value="always">常に出す</option><option value="miss">ミスした時だけ</option></select></label>
+    <label class="opt">キー図の文字<select id="oLabel"><option value="kana">かな（子音キー＝か、母音キー＝イ）</option><option value="alpha">アルファベット</option><option value="hide">隠す</option></select></label>
+    <p class="small">「隠す」は、キーの文字に頼らず、位置で打てるかの確認に使います。指の色分けとホームの印は残ります。</p>
+    <div class="row"><button class="btn pri" id="sClose">閉じる</button></div>
+  </div>
+</div>
+
+<div class="sheet" id="helpS" role="dialog" aria-modal="true" aria-labelledby="hTitle">
+  <div class="card help">
+    <h3 id="hTitle">使い方</h3>
+    <p class="small">この説明は、画面上部の「使い方」ボタンを押すといつでも開けます。初めてアプリを開いたときは、自動で開きます。</p>
+    <h4>始める前に</h4>
+    <ul>
+      <li>キーボードのあるパソコンで使います。スマートフォンやタブレットの画面だけでは練習できません。</li>
+      <li>指をホームポジションに置きます。左手は A S D F、右手は J K L ; のキーです。人差し指は F と J のポッチ（小さな突起）で確かめます。親指はスペースキーの上です。</li>
+      <li>上段・下段のキーは、手全体をその段へ動かして押し、押し終わったら手全体をホームに戻します。使わない手はホームに置いたままにします。</li>
+      <li>キーはポンと軽く押します。キーを押した位置で判定するので、日本語入力がオンのままでも練習できます。</li>
+    </ul>
+    <h4>練習を選ぶ</h4>
+    <ul>
+      <li>「一覧」から練習を選びます（横幅の広い画面では左側に出ています）。</li>
+      <li>段階0のテンキーは、指をほぐす約10分の準備運動です。テンキーのないキーボードでは飛ばして、段階1から始めます。</li>
+      <li>段階1（右手の行）と段階2（左手の行）は、行ごとに「A 1文字ずつ」「B 文字練習」「C 単語」の順に進めます。終わると「次の練習へ」で次に進めます。</li>
+      <li>終わった練習には ✓ と最高の速さが付きます。</li>
+      <li>途中でやめても、次に開いたときは続きの行から始まります（行の途中でやめたときは、その行の初めから）。一覧には「続き 3/8行」のように出ます。</li>
+      <li>練習の下の「行 3/8 ▾」を押すと、その練習の目次が開きます。好きな行から始めたり、「最初から」でやり直したりできます。</li>
+    </ul>
+    <h4>打ち方</h4>
+    <ul>
+      <li>1文字は「子音キー → 母音キー」の2打で打ちます。覚えるのは1打目の子音キーで、2打目の母音キーがそれを支えます。キー図では、子音キーをひらがな（か）、母音キーをカタカナ（イ）で示します。</li>
+      <li>「し・ち・つ・ふ・じ」は SI・TI・TU・HU・ZI で案内します。SHI・CHI・TSU・FU・JI と打っても正解です。</li>
+      <li>「ん」はな行キーを2回押します（次が子音の文字なら1回でも構いません）。「っ」は次の文字の子音キーを2回押します。「きゃ」は か行キー → や行キー → アのキーです。小さい文字は「小」のキー（X）を先に押します。</li>
+      <li>文字の区切りの空きは、一呼吸おく場所です。スペースキーは押しても押さなくても構いません。</li>
+    </ul>
+    <h4>次の文字の案内</h4>
+    <ul>
+      <li>次に押すキーは青く塗られ、続けて押すキーは青い枠で示されます。①②は押す順番です。打つ文字の下には、押す手・段・指も出ます。</li>
+      <li>間違えたキーは入力されません。画面が揺れ、押したキーが赤く光るので、正しいキーを打ち直します。</li>
+      <li>練習中にミスをしないことが大切です。ミスが続くときは、ゆっくり打ちます。</li>
+    </ul>
+    <h4>設定と記録</h4>
+    <ul>
+      <li>「設定」で、次の文字の説明（常に出す・ミスした時だけ）と、キー図の文字（かな・アルファベット・隠す）を選べます。慣れてきたら次の文字の説明は「ミスした時だけ」にします。</li>
+      <li>「記録」で、よく間違える文字を確かめられます。「記録を消す」を押すと、ミスの記録・練習済みの印・続きの位置が消えます。</li>
+    </ul>
+    <h4>毎日の続け方</h4>
+    <ul>
+      <li>段階3まで終えたら、毎日「3分間復習文字列」を1回打ちます。仕事を始める前がおすすめです。</li>
+      <li>「かな単語スピードアップ」で、2文字→3文字→4文字と長くなる単語を打ち、速さを上げます。</li>
+      <li>一覧のいちばん下の「自分の文で練習・速度を計る」では、貼り付けた文で練習し、手書きと速さを比べられます。目標は手書きの2倍です。</li>
+    </ul>
+    <p class="small">練習の記録は、このブラウザの中にだけ保存されます。</p>
+    <div class="row"><button class="btn pri" id="hClose">閉じる</button></div>
+  </div>
+</div>
+
+<div class="sheet" id="recS" role="dialog" aria-modal="true" aria-labelledby="rTitle">
+  <div class="card">
+    <h3 id="rTitle">ミスの記録</h3>
+    <p class="small">よく間違える文字です。その文字の行の練習に戻って、ゆっくり打ち直すと効果的です。</p>
+    <div class="miss" id="rMiss"></div>
+    <div class="row"><button class="btn" id="rReset">記録を消す</button><button class="btn pri" id="rClose">閉じる</button></div>
+  </div>
+</div>
+
+<div class="sheet" id="lineS" role="dialog" aria-modal="true" aria-labelledby="lnTitle">
+  <div class="card">
+    <h3 id="lnTitle">この練習の目次</h3>
+    <p class="small">行を選ぶと、その行から始めます。済んだ行は薄く表示されます。</p>
+    <div class="lns" id="lnList"></div>
+    <div class="row"><button class="btn" id="lnTop">最初から</button><button class="btn pri" id="lnClose">閉じる</button></div>
+  </div>
+</div>
+
+<div class="sheet" id="freeS" role="dialog" aria-modal="true" aria-labelledby="fTitle">
+  <div class="card">
+    <h3 id="fTitle">自分の文で練習・速度を計る</h3>
+    <p class="small">ひらがな（またはカタカナ）の文を貼り付けます（1行ずつ練習します）。漢字や打てない文字は除きます。400字分を手書きした時間を入れると、手書きとの速さを比べます。目標は手書きの2倍の速さです。</p>
+    <textarea id="fText"></textarea>
+    <label class="opt">手書きにかかった時間（分）<input id="fHand" type="number" min="0" step="0.5" inputmode="decimal"></label>
+    <div class="row"><button class="btn pri" id="fGo">この文で練習する</button><button class="btn" id="fClose">閉じる</button></div>
+  </div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ---- キー（日本語配列。キーの位置＝KeyboardEvent.code で判定）----
+const ROWS=[
+ ['数字段','Digit1 1|Digit2 2|Digit3 3|Digit4 4|Digit5 5|Digit6 6|Digit7 7|Digit8 8|Digit9 9|Digit0 0|Minus -|Equal ^|IntlYen ¥'],
+ ['上段','KeyQ q|KeyW w|KeyE e|KeyR r|KeyT t|KeyY y|KeyU u|KeyI i|KeyO o|KeyP p|BracketLeft @|BracketRight ['],
+ ['中段','KeyA a|KeyS s|KeyD d|KeyF f|KeyG g|KeyH h|KeyJ j|KeyK k|KeyL l|Semicolon ;|Quote :|Backslash ]'],
+ ['下段','KeyZ z|KeyX x|KeyC c|KeyV v|KeyB b|KeyN n|KeyM m|Comma ,|Period .|Slash /|IntlRo ＼']
+];
+const FING=[['左手','小指',0],['左手','薬指',1],['左手','中指',2],['左手','人差し指',3],['左手','人差し指（伸ばし）',3],['右手','人差し指（伸ばし）',3],['右手','人差し指',3],['右手','中指',2],['右手','薬指',1],['右手','小指',0]];
+const KL={k:'か',s:'さ',t:'た',n:'な',h:'は',m:'ま',y:'や',r:'ら',w:'わ',g:'が',z:'ざ',d:'だ',b:'ば',p:'ぱ',a:'ア',i:'イ',u:'ウ',e:'エ',o:'オ',x:'小',',':'、','.':'。','-':'ー'};
+const KI={},CH2CODE={};
+ROWS.forEach(([row,s],ri)=>s.split('|').forEach((t,col)=>{
+  const [code,sym]=t.split(' ');const [hand,fin,f]=FING[Math.min(col,9)];
+  const typ=ri>0||code==='Minus';
+  const ch=typ?sym:'D'+sym;
+  KI[code]={code,sym,ch,row,hand,fin,f,ri,home:code==='KeyF'||code==='KeyJ',num:ri===0&&code!=='Minus'};
+  if(typ&&!CH2CODE[ch])CH2CODE[ch]=code;
+}));
+const NP=[['上段','789'],['中段','456'],['下段','123'],['最下段','0']];
+const NF={7:['人差し指',3],8:['中指',2],9:['薬指',1],4:['人差し指',3],5:['中指',2],6:['薬指',1],1:['人差し指',3],2:['中指',2],3:['薬指',1],0:['親指',4]};
+NP.forEach(([row,s])=>[...s].forEach(d=>{const code='Numpad'+d;KI[code]={code,sym:d,ch:d,row,hand:'右手',fin:NF[d][0],f:NF[d][1],np:true,home:d==='5'};CH2CODE[d]=code}));
+const desc=code=>{const k=KI[code];return k?`${k.hand} ${k.row} ${k.fin}`:''};
+
+// ---- ローマ字の表（先頭が案内に使う打ち方）----
+const BASE={};
+const put=(ks,rs)=>[...ks].forEach((k,i)=>{if(k!=='・')BASE[k]=rs[i].split('/')});
+put('あいうえお','a i u/wu e o'.split(' '));
+put('かきくけこ','ka/ca ki ku/cu/qu ke ko/co'.split(' '));
+put('さしすせそ','sa si/shi/ci su se/ce so'.split(' '));
+put('たちつてと','ta ti/chi tu/tsu te to'.split(' '));
+put('なにぬねの','na ni nu ne no'.split(' '));
+put('はひふへほ','ha hi hu/fu he ho'.split(' '));
+put('まみむめも','ma mi mu me mo'.split(' '));
+put('やゆよ','ya yu yo'.split(' '));
+put('らりるれろ','ra ri ru re ro'.split(' '));
+put('わを','wa wo'.split(' '));
+put('がぎぐげご','ga gi gu ge go'.split(' '));
+put('ざじずぜぞ','za zi/ji zu ze zo'.split(' '));
+put('だぢづでど','da di du de do'.split(' '));
+put('ばびぶべぼ','ba bi bu be bo'.split(' '));
+put('ぱぴぷぺぽ','pa pi pu pe po'.split(' '));
+put('ぁぃぅぇぉ','xa/la xi/li xu/lu xe/le xo/lo'.split(' '));
+put('ゃゅょゎ','xya/lya xyu/lyu xyo/lyo xwa/lwa'.split(' '));
+put('っ',['xtu/ltu/xtsu/ltsu']);
+put('ー、。',['-',',','.']);
+put('0123456789','0 1 2 3 4 5 6 7 8 9'.split(' '));
+const YO={'き':'ky','し':'sy/sh','ち':'ty/ch/cy','に':'ny','ひ':'hy','み':'my','り':'ry','ぎ':'gy','じ':'zy/j/jy','ぢ':'dy','び':'by','ぴ':'py'};
+const YV={'ゃ':'a','ゅ':'u','ょ':'o'};
+const FV={'ぁ':'a','ぃ':'i','ぇ':'e','ぉ':'o'};
+const typable=c=>c==='ん'||!!BASE[c];
+// 位置 i から打てる候補 {r:ローマ字, n:消費する文字数}
+function opts(T,i){
+  const c=T[i],c2=T[i+1],O=[];
+  if(!c)return O;
+  if(YO[c]&&YV[c2])YO[c].split('/').forEach(p=>O.push({r:p+YV[c2],n:2}));
+  if(c==='ふ'&&FV[c2])O.push({r:'f'+FV[c2],n:2});
+  if(c==='て'&&c2==='ぃ')O.push({r:'thi',n:2});
+  if(c==='で'&&c2==='ぃ')O.push({r:'dhi',n:2});
+  if(c==='っ'&&T[i+1]&&T[i+1]!=='っ'){
+    const L=[...new Set(opts(T,i+1).map(o=>o.r[0]))].filter(x=>/[bcdfghjkmpqrstvwyz]/.test(x));
+    L.forEach(x=>O.push({r:x,n:1}));
+  }
+  if(c==='ん'){
+    O.push({r:'nn',n:1});
+    if(T[i+1]&&opts(T,i+1).every(o=>!/^[aiueoyn]/.test(o.r)))O.push({r:'n',n:1});
+    O.push({r:'xn',n:1});
+  }
+  if(BASE[c])BASE[c].forEach(r=>O.push({r,n:1}));
+  return O;
+}
+const pref=(T,i)=>(opts(T,i)[0]||{}).r||'';
+
+// ---- 保存 ----
+const KEY='kb-romaji-v1';
+let S={hint:'always',label:'kana',done:{},miss:{},prog:{},last:'',free:'',hand4:''};
+try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+if(!S.prog||typeof S.prog!=='object')S.prog={};
+
+// ---- 練習の組み立て ----
+const R1=[['か','きくこかけ'],['あ','いうおあえ'],['は','ひふほはへ'],['や','ゆよや'],['ぱ','ぴぷぽぱぺ'],['ま','みむもまめ'],['な','にぬのなね']];
+const R2=[['だ','ぢづどだで'],['が','ぎぐごがげ'],['さ','しすそさせ'],['ら','りるろられ'],['た','ちつとたて'],['わ','をわ'],['ば','びぶぼばべ'],['ざ','じずぞざぜ']];
+const WORDS={'あ':['いい きき いう きく','うい くき おい こい','かお あき いけ こえ'],'は':['はこ ひふ ほか へい','ふかい はかい こうはい'],'や':['やく ゆき よこ へや','ゆかい やおや ふゆ'],'ぱ':['ぱくぱく ぴかぴか','ぽかぽか ぺこぺこ'],'ま':['まめ みみ もも くま','うみ かみ ゆめ むこう'],'な':['なか にく ぬの ねこ','なまえ はな いぬ きのこ'],'だ':['のど かど ふで やど','まど どこ だめ'],'が':['めがね かぎ ごみ ぐあい','がいこく まご げこう'],'さ':['すし しお せき そこ','さかな あさひ いす'],'ら':['りす くるま よる はれ','いろ さくら きれい'],'た':['たこ ちかい つくえ てがみ','とけい あした つめ'],'わ':['わたし かわ にわ','てをあらう はをみがく'],'ば':['ばら ぶた かべ ぼうし','くちびる たばこ'],'ざ':['かぜ ちず ぞう ざる','ひざ じこ']};
+const REVIEW='きくこかけ ひふほはへ ゆよや ぴぷぽぱぺ みむもまめ にぬのなね ぢづどだで ぎぐごがげ しすそさせ りるろられ ちつとたて をわ びぶぼばべ じずぞざぜ いうおあえ きゅきょきゃ ひゅひょひゃ ぴゅぴょぴゃ みゅみょみゃ にゅにょにゃ ぢゅぢょぢゃ ぎゅぎょぎゃ しゅしょしゃ りゅりょりゃ ちゅちょちゃ びゅびょびゃ じゅじょじゃ ぷっつん'.split(' ');
+const SPEED=['あい あう あかい あさひ あしたば あまやどり','いか いぬ いのち いっき いちばん いっぽん','うし うた うみべ うちわ うぐいす うんどうかい','えき えだ えいが えんぴつ えんそく','おか おに おとな おにぎり おまつり'];
+const rot=s=>{const a=[...s];return a.slice(-1).concat(a.slice(0,-1)).join('')};
+const rep=(a,n)=>Array(n).fill(a).flat();
+
+function build(){
+  const L=[];
+  const st0='段階0：テンキーで手指をほぐす';
+  const N=[['0-1 中段','55 45 65','2打目は常に「5」（中指）。2回押したら一呼吸。'],['0-2 上段と中段','85 75 95','右手全体を上段へ動かして押し、中段に戻して中指で5。'],['0-3 下段と中段','25 15 35','右手全体を下段へ動かして押し、中段に戻して5。キーの数字は見ない。'],['0-4 最下段','05 05 05','0は親指で押します。']];
+  N.forEach(([n,s,t],i)=>L.push({id:'s0-'+i,st:st0,np:1,name:n,note:t+' 段を移るときは、指先でキーの表面をなでるように小さく動かします。',lines:rep([s],i<3?4:2)}));
+  L.push({id:'s0-all',st:st0,np:1,name:'0-5 総復習',note:'5の位置を指に覚えさせる仕上げです。2回押すごとに一呼吸。',lines:rep(['55 45 65','85 75 95','25 15 35','05'],2)});
+  L.push({id:'s0-ex',st:st0,np:1,name:'0-6 発展：2打目を替える',note:'1打目の順はそのまま、2打目を 4→6→8→7→9→2→1→3 の順に替えます。',lines:[...'46879213'].map(t=>['5 4 6','8 7 9','2 1 3','0'].map(g=>g.split(' ').map(f=>f+t).join(' ')).join(' | '))});
+  const row=(st,pre,arr,base)=>arr.forEach(([k,s],j)=>{
+    const id=pre+(base+j);const nm=`${j+1} ${k}行`;
+    const ck=k==='あ'?'':CH2CODE[pref(s,0)[0]];
+    const lead=k==='あ'?'母音キー（イ・ウ・オ・ア・エ）を1回押すだけです。か行の動きから子音キーを抜いたものです。':`覚えるのは${k}行キー（${desc(ck)}）。2打目の母音キーは イ→ウ→オ→ア→エ の順で、1打目を支えます。`;
+    L.push({id:id+'-A',st,name:`${nm} A 1文字ずつ`,note:lead+' 1文字打つたびに手をホームに戻します。',lines:[...s].map(c=>`${c} ${c} ${c}`),key:k});
+    L.push({id:id+'-B',st,name:`${nm} B 文字練習`,note:'順に2回、先頭をずらして2回。行の終わりで一呼吸。',lines:[s,s,rot(s),rot(s)],key:k});
+    if(WORDS[k])L.push({id:id+'-C',st,name:`${nm} C 単語`,note:'覚えた文字だけの単語です。1〜2回打てば十分。単語練習はやり過ぎないこと。',lines:WORDS[k],key:k});
+  });
+  row('段階1：右手の行（子音キーが右手）','r',R1,0);
+  row('段階2：左手の行（子音キーが左手）','r',R2,R1.length);
+  const st3='段階3：ん・っ・拗音・小さい文字・記号';
+  const D3=[
+    ['1 ん','な行キーを2回（nn）。次が子音の文字なら1回でも構いません。',['ん ん ん','みかん てんき ほん','あんない しんぶん さんぽ']],
+    ['2 っ（促音）','次の文字の子音キーを2回押します（きって＝ki tte）。',['かっこ きって','いっぱい ざっし がっこう','まっすぐ ぴったり']],
+    ['3 拗音（右手の行）','子音キー → や行キー → 母音キー。ゅ→ょ→ゃ の順です。',['きゅ きょ きゃ','ひゅ ひょ ひゃ','ぴゅ ぴょ ぴゃ','みゅ みょ みゃ','にゅ にょ にゃ','きゅうり きょう ひゃく']],
+    ['4 拗音（左手の行）','子音キー → や行キー → 母音キー。しゃ・ちゃ・じゃ は SHA・CHA・JA でも正解です。',['ぢゅ ぢょ ぢゃ','ぎゅ ぎょ ぎゃ','しゅ しょ しゃ','りゅ りょ りゃ','ちゅ ちょ ちゃ','びゅ びょ びゃ','じゅ じょ じゃ','しゃしん ちょきん ぎゅうにゅう りょこう']],
+    ['5 小さい文字','「小」のキー（X）を先に押してから文字のキー。L でも構いません。',['ぁ ぃ ぅ ぇ ぉ','ゃ ゅ ょ っ','ふぁいる てぃっしゅ']],
+    ['6 長音・句読点','「ー」は数字の段の0の右、「、」はMの右、「。」はその右です。「ー」は目で確かめて押して構いません。',['ー ー 、 。','らーめん こーひー','はい、そうです。','きょうは、はれです。']]
+  ];
+  D3.forEach(([n,t,ls],i)=>L.push({id:'s3-'+i,st:st3,name:n,note:t,lines:ls}));
+  const st4='毎日の復習・スピードアップ';
+  L.push({id:'rv',st:st4,name:'3分間復習文字列',note:'段階3まで終えたら毎日、上から順に。文字と指の位置を頭の中で対応させながら打ちます。',lines:REVIEW});
+  L.push({id:'sp',st:st4,name:'かな単語スピードアップ',note:'1行の単語は同じ文字で始まり、2文字→3文字→4文字と長くなります。漢字には変換しません。',lines:SPEED});
+  L.push({id:'free',st:st4,name:'自分の文で練習・速度を計る',note:'自分で貼り付けた文で練習します。',lines:null});
+  return L;
+}
+const LESSONS=build();
+
+// ---- 状態 ----
+let cur=null,lines=[],li=0,from=0,el=0,pos=0,pend='',miss=0,t0=0,typed=0,missShown=false,tick=null,T='';
+const tgt=l=>l.replace(/[ |]/g,'');
+const kata2hira=s=>s.replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60));
+function freeLines(){return (S.free||'').split(/\n+/).map(l=>[...kata2hira(l)].filter(typable).join('').replace(/^っ+/,'')).filter(Boolean)}
+
+const curEl=()=>t0?Date.now()-t0:el;
+function savePos(){
+  if(!cur)return;
+  if(li>0&&li<lines.length)S.prog[cur.id]={li,from,miss,el:curEl(),typed,n:lines.length};
+  else delete S.prog[cur.id];
+  save();
+}
+function pause(){if(t0){el=Date.now()-t0;t0=0;clearInterval(tick)}}
+
+function start(id,at){
+  pause();
+  cur=LESSONS.find(l=>l.id===id)||LESSONS[0];
+  lines=cur.id==='free'?freeLines():cur.lines;
+  if(cur.id==='free'&&!lines.length){openSheet('freeS');lines=['あいうえお']}
+  const p=S.prog[cur.id];
+  if(at!=null){li=from=Math.max(0,Math.min(at,lines.length-1));miss=0;el=0;typed=0}
+  else if(p&&p.li<lines.length&&p.n===lines.length){li=p.li;from=Math.min(p.from||0,li);miss=p.miss||0;el=p.el||0;typed=p.typed||0}
+  else{li=from=0;miss=0;el=0;typed=0}
+  newLine();t0=0;missShown=false;
+  S.last=cur.id;savePos();timeUI();
+  $('lStage').textContent=cur.st.split('：')[0];$('lName').textContent=cur.name;$('lNote').textContent=cur.note;
+  $('kbd').style.display=cur.np?'none':'';$('npd').style.display=cur.np?'':'none';
+  $('sUnit').textContent=cur.np?'打/分':'字/分';
+  renderList();render();
+  $('list').classList.remove('open');$('listBtn').setAttribute('aria-pressed','false');
+  try{history.replaceState(null,'','#'+cur.id)}catch(e){}
+  if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+}
+function newLine(){T=tgt(lines[li]||'');pos=0;pend=''}
+
+// ---- キー図 ----
+function labelOf(k){
+  if(S.label==='alpha')return k.sym.toUpperCase();
+  if(S.label==='kana')return k.np?k.sym:(KL[k.ch]||'');
+  return '';
+}
+function drawKB(){
+  // 碁盤の目：行ごとに左端をそろえる（数字段13・上段12・中段12・下段11キー）
+  $('kbd').innerHTML=ROWS.map(([,s],ri)=>s.split('|').map((t,j)=>{const k=KI[t.split(' ')[0]];return `<div class="kk${k.num?' num':''}${k.home?' home':''}" style="grid-row:${ri+1};grid-column:${j+1}" data-c="${k.code}" data-f="${k.f}"><b>${esc(labelOf(k))}</b></div>`}).join('')).join('');
+  $('npd').innerHTML=NP.map(([,s])=>[...s].map(d=>{const k=KI['Numpad'+d];return `<div class="kk${k.home?' home':''}${d==='0'?' z':''}" data-c="${k.code}" data-f="${k.f}"><b>${esc(labelOf(k))}</b></div>`}).join('')).join('');
+  $('kbw').classList.toggle('hidelab',S.label==='hide');
+}
+function mark(nd,show){
+  document.querySelectorAll('.kk.on,.kk.nx').forEach(e=>{e.classList.remove('on','nx');const i=e.querySelector('i');if(i)i.remove()});
+  if(!nd||!show)return;
+  const num='①②③④⑤';const m=new Map();
+  nd.codes.forEach((c,j)=>{if(!m.has(c))m.set(c,{first:j===0,n:''});m.get(c).n+=num[nd.done+j]||''});
+  m.forEach((v,c)=>{const e=document.querySelector(`.kk[data-c="${c}"]`);if(!e)return;e.classList.add(v.first?'on':'nx');const i=document.createElement('i');i.textContent=v.n;e.appendChild(i)});
+}
+function flash(code,cls){const e=document.querySelector(`.kk[data-c="${code}"]`);if(!e)return;e.classList.remove('hit','ng');void e.offsetWidth;e.classList.add(cls);setTimeout(()=>e.classList.remove(cls),cls==='ng'?450:120)}
+
+// ---- 表示 ----
+function render(){
+  const view=[];
+  for(let i=Math.max(0,li-1);i<Math.min(lines.length,li+3);i++){
+    const cls=i<li?'done':i===li?'now':i>li+1?'far':'';
+    let p=0;
+    const html=lines[i].split(' | ').map(gr=>gr.split(' ').map(u=>`<span class="u">${[...u].map(ch=>{
+      const j=p++;let c='c',extra='';
+      if(i===li){if(j<pos)c+=' t';else if(j===pos){c+=' n';if(pend)extra=` data-p="${esc(S.label==='alpha'?pend:'・'.repeat(pend.length))}"`}}
+      return `<span class="${c}"${extra}>${esc(ch)}</span>`}).join('')}</span>`).join('')).join('<span class="gap"></span>');
+    view.push(`<div class="ln ${cls}">${html}</div>`);
+  }
+  $('text').innerHTML=view.join('');
+  const total=lines.reduce((a,l)=>a+tgt(l).length,0);
+  const doneN=lines.slice(0,li).reduce((a,l)=>a+tgt(l).length,0)+pos;
+  $('barI').style.width=(total?doneN/total*100:0)+'%';
+  $('sLine').textContent=`${Math.min(li+1,lines.length)}/${lines.length}`;
+  $('sMiss').textContent=miss;
+  showHint();
+}
+function need(){
+  if(pos>=T.length)return null;
+  const o=opts(T,pos).find(o=>o.r.startsWith(pend));if(!o)return null;
+  const rest=o.r.slice(pend.length);
+  return {c:T.slice(pos,pos+o.n),r:o.r,done:pend.length,codes:[...rest].map(ch=>CH2CODE[ch]).filter(Boolean)};
+}
+let notice='';
+function showHint(){
+  const nd=need();
+  const show=S.hint==='always'||missShown;
+  mark(nd,show);
+  if(notice){$('hint').innerHTML=notice;return}
+  if(!nd||!show){$('hint').innerHTML='';return}
+  const num='①②③④⑤';
+  const steps=nd.codes.map((c,j)=>`<span class="${j?'':'k1'}">${num[nd.done+j]}</span>${esc(desc(c))}`).join(' → ');
+  let s=`次：<b>${esc(nd.c)}</b>　${steps}`;
+  if(S.label==='alpha'&&!cur.np)s+=` <em>（${esc(nd.r.toUpperCase())}）</em>`;
+  if(nd.c==='っ'&&nd.r.length===1)s+=' <em>（次の文字の子音キーを重ねる）</em>';
+  $('hint').innerHTML=s;
+}
+
+// ---- 入力の判定 ----
+function begin(){if(!t0){t0=Date.now()-el;tick=setInterval(timeUI,500)}}
+function timeUI(){const s=curEl()/1000;$('sTime').textContent=`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;$('sCpm').textContent=s>5?Math.round(typed/s*60):'–'}
+function commit(o){pos+=o.n;pend='';typed+=o.n}
+function feed(ch){
+  const O=opts(T,pos),s=pend+ch;
+  const m=O.filter(o=>o.r.startsWith(s));
+  if(!m.length){
+    const ex=pend&&O.find(o=>o.r===pend);
+    if(ex){commit(ex);return pos<T.length&&feed(ch)}
+    return false;
+  }
+  const ex=m.find(o=>o.r===s);
+  if(ex&&!m.some(o=>o.r.length>s.length))commit(ex);else pend=s;
+  return true;
+}
+function press(k){
+  if(!cur||!lines.length||pos>=T.length)return;
+  notice='';
+  if(cur.np&&!k.np){
+    if(/^Digit/.test(k.code)){notice='テンキー（キーボード右側の数字キー）で打ってください。';showHint();return}
+  }
+  if(!cur.np&&k.np)return;
+  begin();
+  const exp=T.slice(pos,pos+1);
+  if(feed(k.ch)){
+    missShown=false;flash(k.code,'hit');
+    if(pos>=T.length&&!pend)return lineDone();
+    render();
+  }else{
+    miss++;S.miss[exp]=(S.miss[exp]||0)+1;save();
+    missShown=true;render();flash(k.code,'ng');
+    const n=$('text').querySelector('.now');if(n){n.classList.remove('shake');void n.offsetWidth;n.classList.add('shake')}
+  }
+}
+function lineDone(){
+  li++;
+  if(li>=lines.length){T='';return finish()}
+  newLine();savePos();renderList();render();
+}
+function finish(){
+  clearInterval(tick);
+  const ms=curEl();el=ms;t0=0;const n=lines.slice(from).reduce((a,l)=>a+tgt(l).length,0);
+  delete S.prog[cur.id];
+  const cpm=Math.round(n/(Math.max(ms,1000)/60000));
+  const prev=S.done[cur.id];
+  S.done[cur.id]={cpm:Math.max(cpm,prev?prev.cpm:0),last:cpm,m:miss};save();
+  pos=0;render();renderList();timeUI();mark(null);
+  const unit=cur.np?'打/分':'字/分';
+  const sec=Math.round(ms/1000);
+  $('dBig').innerHTML=[[n,cur.np?'打':'文字'],[`${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}`,'時間'],[miss,'ミス']].map(([b,s])=>`<div><b>${esc(b)}</b><span>${s}</span></div>`).join('')+`<div style="grid-column:1/-1"><b>${cpm}</b><span>${unit}</span></div>`;
+  let msg='';
+  if(cur.id==='free'&&+S.hand4>0&&n){const hand=400/S.hand4;const r=cpm/hand;msg=`手書き（${Math.round(hand)} 字/分）の ${r.toFixed(1)} 倍の速さです。${r>=2?'目標（2倍）に達しています。':'目標は2倍です。'}`}
+  else if(miss>3)msg='ミスが多いときは、ひとつ前の練習に戻って、ゆっくり打ち直してください。練習中はミスをしないことが大切です。';
+  else msg='一呼吸おいてから、次へ進みましょう。';
+  $('dMsg').textContent=msg;
+  const i=LESSONS.indexOf(cur);$('dNext').style.display=i<LESSONS.length-1?'':'none';
+  openSheet('doneS');
+}
+
+// ---- キーボード入力 ----
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){document.querySelectorAll('.sheet.open').forEach(s=>s.classList.remove('open'));return}
+  if(document.querySelector('.sheet.open'))return;
+  if(e.ctrlKey||e.altKey||e.metaKey)return;
+  if(e.target.closest&&e.target.closest('input,textarea,select'))return;
+  if(e.code==='Space'){e.preventDefault();return}
+  const k=KI[e.code];if(!k)return;
+  e.preventDefault();
+  if(e.repeat)return;
+  press(k);
+});
+
+// ---- 一覧 ----
+function renderList(){
+  let h='',st='';
+  for(const l of LESSONS){
+    if(l.st!==st){st=l.st;h+=`<h2>${esc(st)}</h2>`}
+    const d=S.done[l.id],p=S.prog[l.id];
+    const tag=p?`<small class="cont">続き ${esc(p.li+1)}/${esc(p.n)}行</small>`:d?`<small>✓ ${esc(d.cpm)}${l.np?'打':'字'}/分</small>`:'';
+    h+=`<button class="li${cur&&cur.id===l.id?' cur':''}" data-id="${esc(l.id)}"><span>${esc(l.name)}</span>${tag}</button>`;
+  }
+  $('list').innerHTML=h;
+}
+$('list').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(!b)return;if(b.dataset.id==='free'&&!S.prog.free)openSheet('freeS');else start(b.dataset.id)});
+$('listBtn').addEventListener('click',()=>{const o=$('list').classList.toggle('open');$('listBtn').setAttribute('aria-pressed',o)});
+
+// ---- シート ----
+function openSheet(id){$(id).classList.add('open');const f=$(id).querySelector('button,select,textarea');if(f)f.focus({preventScroll:true});$(id).querySelector('.card').scrollTop=0}
+function closeSheet(id){$(id).classList.remove('open');if(document.activeElement&&document.activeElement.blur)document.activeElement.blur()}
+document.querySelectorAll('.sheet').forEach(s=>s.addEventListener('click',e=>{if(e.target===s)closeSheet(s.id)}));
+$('dNext').addEventListener('click',()=>{closeSheet('doneS');const i=LESSONS.indexOf(cur);const n=LESSONS[i+1];if(n.id==='free')openSheet('freeS');else start(n.id)});
+$('dAgain').addEventListener('click',()=>{closeSheet('doneS');start(cur.id,0)});
+$('dClose').addEventListener('click',()=>closeSheet('doneS'));
+
+// 設定
+[['oHint','hint'],['oLabel','label']].forEach(([id,k])=>{
+  $(id).value=S[k];
+  $(id).addEventListener('change',()=>{S[k]=$(id).value;save();drawKB();render()});
+});
+$('setBtn').addEventListener('click',()=>openSheet('setS'));
+$('sClose').addEventListener('click',()=>closeSheet('setS'));
+
+// 記録
+function renderMiss(){
+  const a=Object.entries(S.miss).sort((x,y)=>y[1]-x[1]).slice(0,15);
+  const mx=a.length?a[0][1]:1;
+  $('rMiss').innerHTML=a.length?a.map(([c,n])=>{const r=pref(c,0);const k=CH2CODE[r[0]];return `<div><b>${esc(c)}</b><span><i style="width:${n/mx*100}%"></i><small class="small">${esc(r.toUpperCase())}・1打目 ${esc(desc(k))}</small></span><span>${n}</span></div>`}).join(''):'<p class="small">まだミスの記録はありません。</p>';
+}
+$('recBtn').addEventListener('click',()=>{renderMiss();openSheet('recS')});
+$('rClose').addEventListener('click',()=>closeSheet('recS'));
+$('rReset').addEventListener('click',()=>{S.miss={};S.done={};S.prog={};save();renderMiss();renderList()});
+
+// 自分の文
+$('fText').value=S.free||'';$('fHand').value=S.hand4||'';
+$('fGo').addEventListener('click',()=>{S.free=$('fText').value;S.hand4=$('fHand').value;delete S.prog.free;save();closeSheet('freeS');start('free',0)});
+$('fClose').addEventListener('click',()=>closeSheet('freeS'));
+
+// この練習の目次
+function renderLines(){
+  $('lnList').innerHTML=lines.map((l,i)=>`<button class="li${i===li?' cur':i<li?' past':''}" data-i="${i}"><em>${i+1}</em><span>${esc(l.replace(/ \| /g,'　'))}</span>${i<li?'<small>✓</small>':''}</button>`).join('');
+}
+$('lineBtn').addEventListener('click',()=>{renderLines();openSheet('lineS');const c=$('lnList').querySelector('.cur');if(c)c.scrollIntoView({block:'center'})});
+$('lnList').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;closeSheet('lineS');start(cur.id,+b.dataset.i)});
+$('lnTop').addEventListener('click',()=>{closeSheet('lineS');start(cur.id,0)});
+$('lnClose').addEventListener('click',()=>closeSheet('lineS'));
+
+// 画面を離れたら時間を止めて位置を保存
+document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();savePos()}});
+addEventListener('pagehide',()=>{pause();savePos()});
+
+drawKB();
+const h=location.hash.slice(1);
+const ok=x=>LESSONS.some(l=>l.id===x);
+start(ok(h)?h:ok(S.last)?S.last:'s0-0');
+$('helpBtn').addEventListener('click',()=>openSheet('helpS'));
+$('hClose').addEventListener('click',()=>closeSheet('helpS'));
+if(!S.seenHelp){S.seenHelp=1;save();openSheet('helpS')}
+addEventListener('hashchange',()=>{const x=location.hash.slice(1);if(cur&&x!==cur.id&&ok(x))start(x)});
+if(matchMedia('(pointer:coarse)').matches&&!matchMedia('(pointer:fine)').matches){notice='このアプリは、キーボードのあるパソコンで使います。';showHint()}
+}
+</script>
+</body>
+</html>
