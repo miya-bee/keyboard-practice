@@ -29,8 +29,14 @@ header button[aria-pressed=true]{background:#fff;color:var(--acc)}
 aside{display:none;overflow:auto;border-right:1px solid var(--line);background:var(--soft);padding:12px 12px 40px}
 aside.open{display:block;position:fixed;inset:56px 0 0 0;z-index:20}
 @media(min-width:900px){.wrap{grid-template-columns:300px minmax(0,1fr)}aside{display:block}aside.open{position:static}#listBtn{display:none}}
-aside h2{font-size:14px;color:var(--mute);margin:16px 4px 6px;font-weight:500}
-aside h2:first-child{margin-top:4px}
+.grp{border-bottom:1px solid var(--line)}
+.grp summary{display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none;font-size:14px;color:var(--mute);padding:12px 6px;min-height:44px;font-weight:500}
+.grp summary::-webkit-details-marker{display:none}
+.grp summary::before{content:"▸";font-size:12px;transition:transform .15s}
+.grp[open] summary::before{transform:rotate(90deg)}
+.grp summary span{flex:1}
+.grp summary small{font-size:12px;font-weight:400}
+.grp[open]{padding-bottom:8px}
 .li{display:flex;width:100%;text-align:left;align-items:center;gap:8px;border:0;background:none;border-radius:8px;padding:9px 10px;min-height:44px;font-size:15px}
 .li:hover{background:var(--line)}
 .li.cur{background:var(--ink);color:var(--bg)}
@@ -177,7 +183,7 @@ main{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0}
     </ul>
     <h4>練習を選ぶ</h4>
     <ul>
-      <li>「一覧」から練習を選びます（横幅の広い画面では左側に出ています）。</li>
+      <li>「一覧」から練習を選びます（横幅の広い画面では左側に出ています）。一覧は段階ごとに折り畳まれていて、段階の名前を押すと開閉します。</li>
       <li>段階0のテンキーは、指をほぐす約10分の準備運動です。テンキーのないキーボードでは飛ばして、段階1から始めます。</li>
       <li>段階1（右手の行）と段階2（左手の行）は、行ごとに「A 1文字ずつ」「B 文字練習」「C 単語」の順に進めます。終わると「次の練習へ」で次に進めます。</li>
       <li>終わった練習には ✓ と最高の速さが付きます。</li>
@@ -541,16 +547,23 @@ document.addEventListener('keydown',e=>{
 });
 
 // ---- 一覧 ----
+// 一覧は段階ごとの折り畳み。今の練習の段階と、自分で開いた段階だけを開く
+const openSt=new Set();let openedFor='';
 function renderList(){
-  let h='',st='';
-  for(const l of LESSONS){
-    if(l.st!==st){st=l.st;h+=`<h2>${esc(st)}</h2>`}
-    const d=S.done[l.id],p=S.prog[l.id];
-    const tag=p?`<small class="cont">続き ${esc(p.li+1)}/${esc(p.n)}行</small>`:d?`<small>✓ ${esc(d.cpm)}${l.np?'打':'字'}/分</small>`:'';
-    h+=`<button class="li${cur&&cur.id===l.id?' cur':''}" data-id="${esc(l.id)}"><span>${esc(l.name)}</span>${tag}</button>`;
-  }
-  $('list').innerHTML=h;
+  const g=[];
+  for(const l of LESSONS){if(!g.length||g[g.length-1].st!==l.st)g.push({st:l.st,ls:[]});g[g.length-1].ls.push(l)}
+  if(cur&&openedFor!==cur.id){openSt.add(cur.st);openedFor=cur.id}
+  $('list').innerHTML=g.map(({st,ls})=>{
+    const n=ls.filter(l=>S.done[l.id]).length;
+    const items=ls.map(l=>{
+      const d=S.done[l.id],p=S.prog[l.id];
+      const tag=p?`<small class="cont">続き ${esc(p.li+1)}/${esc(p.n)}行</small>`:d?`<small>✓ ${esc(d.cpm)}${l.np?'打':'字'}/分</small>`:'';
+      return `<button class="li${cur&&cur.id===l.id?' cur':''}" data-id="${esc(l.id)}"><span>${esc(l.name)}</span>${tag}</button>`;
+    }).join('');
+    return `<details class="grp" data-st="${esc(st)}"${openSt.has(st)?' open':''}><summary><span>${esc(st)}</span><small>${n}/${ls.length}</small></summary>${items}</details>`;
+  }).join('');
 }
+$('list').addEventListener('toggle',e=>{const d=e.target;if(!d.dataset||!d.dataset.st)return;if(d.open)openSt.add(d.dataset.st);else openSt.delete(d.dataset.st)},true);
 $('list').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(!b)return;if(b.dataset.id==='free'&&!S.prog.free)openSheet('freeS');else start(b.dataset.id)});
 $('listBtn').addEventListener('click',()=>{const o=$('list').classList.toggle('open');$('listBtn').setAttribute('aria-pressed',o)});
 
