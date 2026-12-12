@@ -72,9 +72,10 @@ main{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0}
 .bar i{display:block;height:100%;background:var(--ok);width:0;transition:width .2s}
 .stats{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--mute)}
 .stats b{color:var(--ink);font-size:17px}
-/* キー図（碁盤の目） */
+/* キー図 */
 .kbw{background:var(--kb);padding:10px 10px 12px;user-select:none;-webkit-user-select:none}
-.kbd{max-width:760px;margin:0 auto;display:grid;grid-template-columns:repeat(13,minmax(0,1fr));grid-auto-rows:clamp(30px,5.6vh,48px);gap:4px}
+.kbd{max-width:760px;margin:0 auto;display:grid;grid-template-columns:repeat(52,minmax(0,1fr));grid-auto-rows:clamp(30px,5.6vh,48px);row-gap:4px}
+.kbd .kk{margin:0 2px}
 .kk{border-radius:6px;display:grid;place-items:center;font-size:clamp(14px,2vw,20px);font-weight:500;color:var(--kink);position:relative;box-shadow:0 1px 0 rgba(0,0,0,.18)}
 .kk[data-f="0"]{background:var(--f0)}.kk[data-f="1"]{background:var(--f1)}.kk[data-f="2"]{background:var(--f2)}.kk[data-f="3"]{background:var(--f3)}.kk[data-f="4"]{background:var(--f4)}
 .kk.num{opacity:.55}
@@ -157,6 +158,7 @@ main{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0}
     <h3 id="sTitle">設定</h3>
     <label class="opt">次の文字の説明<select id="oHint"><option value="always">常に出す</option><option value="miss">ミスした時だけ</option></select></label>
     <label class="opt">キー図の文字<select id="oLabel"><option value="kana">かな（子音キー＝か、母音キー＝イ）</option><option value="alpha">アルファベット</option><option value="hide">隠す</option></select></label>
+    <label class="opt">キー図の形<select id="oShape"><option value="stagger">実際の並び（段ごとにずれる）</option><option value="grid">碁盤の目（縦横をそろえる）</option></select></label>
     <p class="small">「隠す」は、キーの文字に頼らず、位置で打てるかの確認に使います。指の色分けとホームの印は残ります。</p>
     <div class="row"><button class="btn pri" id="sClose">閉じる</button></div>
   </div>
@@ -197,7 +199,7 @@ main{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0}
     </ul>
     <h4>設定と記録</h4>
     <ul>
-      <li>「設定」で、次の文字の説明（常に出す・ミスした時だけ）と、キー図の文字（かな・アルファベット・隠す）を選べます。慣れてきたら次の文字の説明は「ミスした時だけ」にします。</li>
+      <li>「設定」で、次の文字の説明（常に出す・ミスした時だけ）、キー図の文字（かな・アルファベット・隠す）、キー図の形（実際の並び・碁盤の目）を選べます。慣れてきたら次の文字の説明は「ミスした時だけ」にします。</li>
       <li>「記録」で、よく間違える文字を確かめられます。「記録を消す」を押すと、ミスの記録・練習済みの印・続きの位置が消えます。</li>
     </ul>
     <h4>毎日の続け方</h4>
@@ -317,7 +319,7 @@ const pref=(T,i)=>(opts(T,i)[0]||{}).r||'';
 
 // ---- 保存 ----
 const KEY='kb-romaji-v1';
-let S={hint:'always',label:'kana',done:{},miss:{},prog:{},last:'',free:'',hand4:''};
+let S={hint:'always',label:'kana',shape:'stagger',done:{},miss:{},prog:{},last:'',free:'',hand4:''};
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 if(!S.prog||typeof S.prog!=='object')S.prog={};
@@ -409,8 +411,9 @@ function labelOf(k){
   return '';
 }
 function drawKB(){
-  // 碁盤の目：行ごとに左端をそろえる（数字段13・上段12・中段12・下段11キー）
-  $('kbd').innerHTML=ROWS.map(([,s],ri)=>s.split('|').map((t,j)=>{const k=KI[t.split(' ')[0]];return `<div class="kk${k.num?' num':''}${k.home?' home':''}" style="grid-row:${ri+1};grid-column:${j+1}" data-c="${k.code}" data-f="${k.f}"><b>${esc(labelOf(k))}</b></div>`}).join('')).join('');
+  // 1キー＝4列。実際の並びでは、数字段に対して上段を1/2キー、中段を3/4キー、下段を1と1/4キー右へずらす
+  const OFF=S.shape==='grid'?[0,0,0,0]:[0,2,3,5];
+  $('kbd').innerHTML=ROWS.map(([,s],ri)=>s.split('|').map((t,j)=>{const k=KI[t.split(' ')[0]];const c=OFF[ri]+j*4+1;return `<div class="kk${k.num?' num':''}${k.home?' home':''}" style="grid-row:${ri+1};grid-column:${c}/span 4" data-c="${k.code}" data-f="${k.f}"><b>${esc(labelOf(k))}</b></div>`}).join('')).join('');
   $('npd').innerHTML=NP.map(([,s])=>[...s].map(d=>{const k=KI['Numpad'+d];return `<div class="kk${k.home?' home':''}${d==='0'?' z':''}" data-c="${k.code}" data-f="${k.f}"><b>${esc(labelOf(k))}</b></div>`}).join('')).join('');
   $('kbw').classList.toggle('hidelab',S.label==='hide');
 }
@@ -560,7 +563,7 @@ $('dAgain').addEventListener('click',()=>{closeSheet('doneS');start(cur.id,0)});
 $('dClose').addEventListener('click',()=>closeSheet('doneS'));
 
 // 設定
-[['oHint','hint'],['oLabel','label']].forEach(([id,k])=>{
+[['oHint','hint'],['oLabel','label'],['oShape','shape']].forEach(([id,k])=>{
   $(id).value=S[k];
   $(id).addEventListener('change',()=>{S[k]=$(id).value;save();drawKB();render()});
 });
